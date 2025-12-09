@@ -91,9 +91,100 @@
         .nav-btn:hover { background: #3498db; color: white; }
         .nav-btn.disabled { opacity: 0.5; pointer-events: none; border-color: #ccc; color: #ccc; }
 
+        /* Theme Toggle Button */
+        #theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        #theme-toggle:hover {
+            background: #2980b9;
+        }
+
+        /* Dark Mode Styles */
+        body.dark-mode {
+            background: #121212;
+            color: #e0e0e0;
+        }
+
+        body.dark-mode #sidebar {
+            background: #1e1e1e;
+            border-right: 1px solid #333;
+        }
+
+        body.dark-mode .nav-header {
+            color: #e0e0e0;
+            border-bottom: 1px solid #333;
+        }
+
+        body.dark-mode .nav-home {
+            color: #64b5f6;
+        }
+
+        body.dark-mode a.toc-link {
+            color: #b0b0b0;
+        }
+
+        body.dark-mode a.toc-link:hover {
+            color: #ffffff;
+        }
+
+        body.dark-mode a.toc-link.active {
+            color: #f48fb1;
+        }
+
+        body.dark-mode .content-container {
+            color: #e0e0e0;
+        }
+
+        body.dark-mode .book-content h1,
+        body.dark-mode .book-content h2,
+        body.dark-mode .book-content h3 {
+            color: #ffffff;
+        }
+
+        body.dark-mode .chapter-nav {
+            border-top: 1px solid #333;
+        }
+
+        body.dark-mode .nav-btn {
+            color: #64b5f6;
+            border: 1px solid #64b5f6;
+        }
+
+        body.dark-mode .nav-btn:hover {
+            background: #64b5f6;
+            color: #121212;
+        }
+
+        body.dark-mode .nav-btn.disabled {
+            border-color: #666;
+            color: #666;
+        }
+
     </style>
 </head>
 <body>
+
+    <!-- THEME TOGGLE BUTTON -->
+    <button id="theme-toggle" title="Toggle Dark/Light Mode">
+        <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+    </button>
 
     <!-- SIDEBAR -->
     <div id="sidebar">
@@ -258,6 +349,36 @@
                     } else {
                         chatToggle.style.display = 'none';
                         chatPanel.classList.add('visible');
+                    }
+                });
+            }
+
+            // Theme toggle functionality
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+
+            if (themeToggle && themeIcon) {
+                // Check for saved theme preference or default to light
+                const savedTheme = localStorage.getItem('reader-theme');
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                    themeIcon.innerHTML = '<path d="M12 3v1m0 16v1m9-9h1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+                    themeToggle.title = 'Switch to Light Mode';
+                }
+
+                themeToggle.addEventListener('click', function() {
+                    document.body.classList.toggle('dark-mode');
+
+                    if (document.body.classList.contains('dark-mode')) {
+                        // Switch to light icon (sun)
+                        themeIcon.innerHTML = '<path d="M12 3v1m0 16v1m9-9h1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+                        themeToggle.title = 'Switch to Light Mode';
+                        localStorage.setItem('reader-theme', 'dark');
+                    } else {
+                        // Switch to dark icon (moon)
+                        themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+                        themeToggle.title = 'Switch to Dark Mode';
+                        localStorage.setItem('reader-theme', 'light');
                     }
                 });
             }

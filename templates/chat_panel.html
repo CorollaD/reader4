@@ -21,9 +21,17 @@
     <!-- Chat Messages Container -->
     <div id="chat-messages" style="flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px;">
         <!-- Messages will be dynamically added here -->
-        <div class="message assistant" style="background: #e9ecef; padding: 10px 15px; border-radius: 15px; max-width: 85%; align-self: flex-start;">
-            <div style="font-weight: bold; font-size: 0.85em; color: #495057; margin-bottom: 5px;">Assistant</div>
-            <div>Hello! I'm your reading assistant. I can help you understand and discuss this chapter. Ask me questions about the content, themes, or characters!</div>
+        <div class="message assistant" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px; border-radius: 18px; max-width: 85%; align-self: flex-start; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                <div style="width: 28px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 8px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+                <div style="font-weight: 600; font-size: 0.85em; color: white;">Reading Assistant</div>
+            </div>
+            <div style="color: white; line-height: 1.6; font-size: 0.95em;">Hello! I'm your reading assistant. I can help you understand and discuss this chapter. Ask me questions about the content, themes, or characters!</div>
         </div>
     </div>
 
@@ -49,27 +57,136 @@
 <style>
     .message {
         animation: fadeIn 0.3s ease-in;
+        padding: 15px;
+        border-radius: 18px;
+        max-width: 85%;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        line-height: 1.6;
+        font-size: 0.95em;
     }
 
     .message.user {
-        background: #3498db;
+        background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
         color: white;
         align-self: flex-end;
+        border-bottom-right-radius: 4px;
+    }
+
+    .message.user .message-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .message.user .message-avatar {
+        width: 28px;
+        height: 28px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 8px;
     }
 
     .message.user .message-sender {
-        color: rgba(255, 255, 255, 0.9);
+        font-weight: 600;
+        font-size: 0.85em;
+        color: white;
     }
 
     .message.assistant {
-        background: #e9ecef;
-        color: #212529;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+    }
+
+    .message.assistant .message-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .message.assistant .message-avatar {
+        width: 28px;
+        height: 28px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 8px;
+    }
+
+    .message.assistant .message-sender {
+        font-weight: 600;
+        font-size: 0.85em;
+        color: white;
     }
 
     .message.loading {
-        background: #f8f9fa;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
         color: #6c757d;
         font-style: italic;
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+    }
+
+    .message-content {
+        color: inherit;
+    }
+
+    .message-content p {
+        margin-bottom: 0.8em;
+    }
+
+    .message-content p:last-child {
+        margin-bottom: 0;
+    }
+
+    .message-content strong {
+        font-weight: 600;
+    }
+
+    .message-content em {
+        font-style: italic;
+    }
+
+    .message-content ul, .message-content ol {
+        margin-left: 1.2em;
+        margin-bottom: 0.8em;
+    }
+
+    .message-content li {
+        margin-bottom: 0.4em;
+    }
+
+    .message-content code {
+        background: rgba(0,0,0,0.1);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        font-size: 0.9em;
+    }
+
+    .message-content pre {
+        background: rgba(0,0,0,0.1);
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 0.8em 0;
+        font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        font-size: 0.9em;
+        line-height: 1.4;
+    }
+
+    .message-content blockquote {
+        border-left: 3px solid rgba(255,255,255,0.3);
+        margin: 0.8em 0;
+        padding-left: 12px;
+        font-style: italic;
+        color: rgba(255,255,255,0.9);
     }
 
     @keyframes fadeIn {
@@ -77,19 +194,44 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .loading-dots {
+        display: inline-block;
+    }
+
+    .loading-dots span {
+        animation: pulse 1.4s infinite;
+        display: inline-block;
+    }
+
+    .loading-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .loading-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
     #chat-input:focus {
         outline: none;
-        border-color: #3498db;
-        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        border-color: #667eea;
+        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
     }
 
     #send-button:hover {
         background: #2980b9;
+        transform: scale(1.05);
+        transition: transform 0.2s;
     }
 
     #send-button:disabled {
         background: #95a5a6;
         cursor: not-allowed;
+        transform: none;
     }
 </style>
 
@@ -123,17 +265,54 @@
         }
     }
 
+    // Format message content with markdown-like styling
+    function formatMessageContent(content) {
+        // Convert newlines to paragraphs
+        let formatted = content.replace(/\n\n+/g, '</p><p>');
+        formatted = '<p>' + formatted.replace(/\n/g, '<br>') + '</p>';
+
+        // Convert **bold** to <strong>
+        formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+        // Convert *italic* to <em>
+        formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+        // Convert `code` to <code>
+        formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Convert ```code blocks``` to <pre><code>
+        formatted = formatted.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+
+        // Convert > quotes to blockquote
+        formatted = formatted.replace(/^&gt;\s*(.+)$/gm, '<blockquote>$1</blockquote>');
+
+        // Convert lists (simple support)
+        formatted = formatted.replace(/^\s*[-*]\s+(.+)$/gm, '<li>$1</li>');
+        formatted = formatted.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+
+        return formatted;
+    }
+
     // Add a message to the chat
     function addMessage(role, content) {
         const messagesContainer = document.getElementById('chat-messages');
         const messageDiv = document.createElement('div');
 
         messageDiv.className = `message ${role}`;
+
+        const senderName = role === 'user' ? 'You' : 'Reading Assistant';
+        const avatarIcon = role === 'user' ?
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' :
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>';
+
         messageDiv.innerHTML = `
-            <div style="font-weight: bold; font-size: 0.85em; color: #495057; margin-bottom: 5px;">
-                ${role === 'user' ? 'You' : 'Assistant'}
+            <div class="message-header">
+                <div class="message-avatar">
+                    ${avatarIcon}
+                </div>
+                <div class="message-sender">${senderName}</div>
             </div>
-            <div>${content.replace(/\n/g, '<br>')}</div>
+            <div class="message-content">${formatMessageContent(content)}</div>
         `;
 
         messagesContainer.appendChild(messageDiv);
@@ -158,7 +337,21 @@
         const messagesContainer = document.getElementById('chat-messages');
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'message assistant loading';
-        loadingDiv.innerHTML = '<div>Thinking...</div>';
+        loadingDiv.innerHTML = `
+            <div class="message-header">
+                <div class="message-avatar">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                    </svg>
+                </div>
+                <div class="message-sender">Reading Assistant</div>
+            </div>
+            <div class="message-content">
+                <div class="loading-dots">
+                    Thinking<span>.</span><span>.</span><span>.</span>
+                </div>
+            </div>
+        `;
         messagesContainer.appendChild(loadingDiv);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
@@ -210,9 +403,17 @@
 
                 // Clear UI
                 document.getElementById('chat-messages').innerHTML = `
-                    <div class="message assistant" style="background: #e9ecef; padding: 10px 15px; border-radius: 15px; max-width: 85%; align-self: flex-start;">
-                        <div style="font-weight: bold; font-size: 0.85em; color: #495057; margin-bottom: 5px;">Assistant</div>
-                        <div>Hello! I'm your reading assistant. I can help you understand and discuss this chapter. Ask me questions about the content, themes, or characters!</div>
+                    <div class="message assistant" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px; border-radius: 18px; max-width: 85%; align-self: flex-start; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                        <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                            <div style="width: 28px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 8px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                            </div>
+                            <div style="font-weight: 600; font-size: 0.85em; color: white;">Reading Assistant</div>
+                        </div>
+                        <div style="color: white; line-height: 1.6; font-size: 0.95em;">Hello! I'm your reading assistant. I can help you understand and discuss this chapter. Ask me questions about the content, themes, or characters!</div>
                     </div>
                 `;
             } catch (error) {
