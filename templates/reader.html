@@ -50,7 +50,7 @@
 
         /* Chat Panel */
         #chat-panel {
-            width: 350px;
+            width: 350px; /* Default width, will be overridden by JS */
             background: #f8f9fa;
             border-left: 1px solid #e9ecef;
             display: flex;
@@ -114,6 +114,135 @@
             background: #2980b9;
         }
 
+        /* Reader Controls */
+        #reader-controls {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 10px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 200px;
+        }
+
+        body.dark-mode #reader-controls {
+            background: #1e1e1e;
+            border: 1px solid #333;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-label {
+            font-size: 0.85em;
+            color: #666;
+            min-width: 60px;
+        }
+
+        body.dark-mode .control-label {
+            color: #b0b0b0;
+        }
+
+        .control-slider {
+            flex: 1;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        body.dark-mode .control-slider {
+            background: #444;
+        }
+
+        .control-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #3498db;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .control-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #3498db;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .control-value {
+            font-size: 0.8em;
+            color: #3498db;
+            min-width: 30px;
+            text-align: right;
+        }
+
+        body.dark-mode .control-value {
+            color: #64b5f6;
+        }
+
+        .control-button {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.8em;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .control-button {
+            background: #2a2a2a;
+            border-color: #444;
+            color: #e0e0e0;
+        }
+
+        .control-button:hover {
+            background: #e9ecef;
+        }
+
+        body.dark-mode .control-button:hover {
+            background: #333;
+        }
+
+        .control-button.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        body.dark-mode .control-button.active {
+            background: #64b5f6;
+            border-color: #64b5f6;
+        }
+
+        /* Content width presets */
+        .width-presets {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .width-preset {
+            flex: 1;
+            text-align: center;
+            padding: 4px;
+            font-size: 0.75em;
+        }
+
         /* Dark Mode Styles */
         body.dark-mode {
             background: #121212;
@@ -175,6 +304,243 @@
             color: #666;
         }
 
+        /* Bookmarks Styles */
+        .bookmark-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .bookmark-item:hover {
+            background: #f8f9fa;
+            border-color: #3498db;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .bookmark-item.active {
+            background: #e3f2fd;
+            border-color: #3498db;
+        }
+
+        .bookmark-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 5px;
+        }
+
+        .bookmark-title {
+            font-weight: 600;
+            font-size: 0.9em;
+            color: #495057;
+            flex: 1;
+            margin-right: 10px;
+        }
+
+        .bookmark-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .bookmark-action-btn {
+            background: none;
+            border: none;
+            color: #6c757d;
+            cursor: pointer;
+            font-size: 0.8em;
+            padding: 2px 5px;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+
+        .bookmark-action-btn:hover {
+            background: #e9ecef;
+            color: #dc3545;
+        }
+
+        .bookmark-note {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: 5px;
+            line-height: 1.4;
+            font-style: italic;
+        }
+
+        .bookmark-meta {
+            font-size: 0.75em;
+            color: #adb5bd;
+            margin-top: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .bookmark-btn {
+            transition: all 0.2s;
+        }
+
+        .bookmark-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .bookmark-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Dark mode for bookmarks */
+        body.dark-mode .bookmark-item {
+            background: #2a2a2a;
+            border-color: #444;
+        }
+
+        body.dark-mode .bookmark-item:hover {
+            background: #333;
+            border-color: #64b5f6;
+        }
+
+        body.dark-mode .bookmark-item.active {
+            background: #1a237e;
+            border-color: #64b5f6;
+        }
+
+        body.dark-mode .bookmark-title {
+            color: #e0e0e0;
+        }
+
+        body.dark-mode .bookmark-note {
+            color: #b0b0b0;
+        }
+
+        body.dark-mode .bookmark-meta {
+            color: #888;
+        }
+
+        body.dark-mode .bookmark-action-btn:hover {
+            background: #444;
+            color: #f48fb1;
+        }
+
+        /* Modal for adding bookmarks */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        body.dark-mode .modal {
+            background: #2a2a2a;
+            color: #e0e0e0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        body.dark-mode .modal-header {
+            border-bottom: 1px solid #444;
+        }
+
+        .modal-title {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        body.dark-mode .modal-close {
+            color: #b0b0b0;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.95em;
+            margin-bottom: 10px;
+        }
+
+        body.dark-mode .modal-input {
+            background: #1e1e1e;
+            border-color: #444;
+            color: #e0e0e0;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .modal-btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .modal-btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .modal-btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .modal-btn-secondary:hover {
+            background: #5a6268;
+        }
+
     </style>
 </head>
 <body>
@@ -186,10 +552,60 @@
         </svg>
     </button>
 
+    <!-- READER CONTROLS -->
+    <div id="reader-controls" style="display: none;">
+        <div class="control-group">
+            <span class="control-label">Font Size</span>
+            <input type="range" min="12" max="24" value="18" class="control-slider" id="font-size-slider">
+            <span class="control-value" id="font-size-value">18px</span>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Line Height</span>
+            <input type="range" min="1.4" max="2.2" step="0.1" value="1.8" class="control-slider" id="line-height-slider">
+            <span class="control-value" id="line-height-value">1.8</span>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Content Width</span>
+            <input type="range" min="500" max="1200" step="50" value="700" class="control-slider" id="content-width-slider">
+            <span class="control-value" id="content-width-value">700px</span>
+        </div>
+
+        <div class="width-presets">
+            <button class="width-preset control-button" data-width="500">Narrow</button>
+            <button class="width-preset control-button" data-width="700">Medium</button>
+            <button class="width-preset control-button" data-width="900">Wide</button>
+            <button class="width-preset control-button" data-width="1200">Full</button>
+        </div>
+
+        <div style="display: flex; gap: 5px; margin-top: 5px;">
+            <button class="control-button" id="reset-settings">Reset</button>
+            <button class="control-button" id="toggle-controls">Hide</button>
+            <button class="control-button" id="quick-bookmark" title="Toggle bookmark (Ctrl+B)">Bookmark</button>
+        </div>
+    </div>
+
     <!-- SIDEBAR -->
     <div id="sidebar">
         <a href="/" class="nav-home">← Back to Library</a>
         <div class="nav-header">{{ book.metadata.title }}</div>
+
+        <!-- Bookmarks Section -->
+        <div class="bookmarks-section" style="margin-top: 30px; border-top: 1px solid #dee2e6; padding-top: 20px;">
+            <div class="nav-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Bookmarks</span>
+                <button id="add-bookmark-btn" class="bookmark-btn" style="background: #28a745; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.8em; cursor: pointer;">
+                    + Add
+                </button>
+            </div>
+            <div id="bookmarks-list" style="margin-top: 10px;">
+                <!-- Bookmarks will be loaded here -->
+                <div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 10px;">
+                    No bookmarks yet
+                </div>
+            </div>
+        </div>
 
         <!-- Recursive Macro for TOC -->
         {% macro render_toc(items) %}
@@ -382,6 +798,448 @@
                     }
                 });
             }
+
+            // Reader controls functionality
+            const readerControls = document.getElementById('reader-controls');
+            const toggleControlsBtn = document.getElementById('toggle-controls');
+            const resetSettingsBtn = document.getElementById('reset-settings');
+            const fontSizeSlider = document.getElementById('font-size-slider');
+            const fontSizeValue = document.getElementById('font-size-value');
+            const lineHeightSlider = document.getElementById('line-height-slider');
+            const lineHeightValue = document.getElementById('line-height-value');
+            const contentWidthSlider = document.getElementById('content-width-slider');
+            const contentWidthValue = document.getElementById('content-width-value');
+            const widthPresets = document.querySelectorAll('.width-preset');
+            const contentContainer = document.querySelector('.content-container');
+
+            // Load saved settings
+            function loadSettings() {
+                const settings = JSON.parse(localStorage.getItem('reader-settings') || '{}');
+
+                if (settings.fontSize) {
+                    fontSizeSlider.value = settings.fontSize;
+                    updateFontSize(settings.fontSize);
+                }
+
+                if (settings.lineHeight) {
+                    lineHeightSlider.value = settings.lineHeight;
+                    updateLineHeight(settings.lineHeight);
+                }
+
+                if (settings.contentWidth) {
+                    contentWidthSlider.value = settings.contentWidth;
+                    updateContentWidth(settings.contentWidth);
+                }
+            }
+
+            // Save settings
+            function saveSettings() {
+                const settings = {
+                    fontSize: fontSizeSlider.value,
+                    lineHeight: lineHeightSlider.value,
+                    contentWidth: contentWidthSlider.value
+                };
+                localStorage.setItem('reader-settings', JSON.stringify(settings));
+            }
+
+            // Update font size
+            function updateFontSize(value) {
+                fontSizeValue.textContent = value + 'px';
+                contentContainer.style.fontSize = value + 'px';
+                saveSettings();
+            }
+
+            // Update line height
+            function updateLineHeight(value) {
+                lineHeightValue.textContent = value;
+                contentContainer.style.lineHeight = value;
+                saveSettings();
+            }
+
+            // Update content width
+            function updateContentWidth(value) {
+                contentWidthValue.textContent = value + 'px';
+                contentContainer.style.maxWidth = value + 'px';
+                saveSettings();
+
+                // Update active preset
+                widthPresets.forEach(preset => {
+                    if (parseInt(preset.dataset.width) === parseInt(value)) {
+                        preset.classList.add('active');
+                    } else {
+                        preset.classList.remove('active');
+                    }
+                });
+            }
+
+            // Reset to defaults
+            function resetSettings() {
+                fontSizeSlider.value = 18;
+                lineHeightSlider.value = 1.8;
+                contentWidthSlider.value = 700;
+
+                updateFontSize(18);
+                updateLineHeight(1.8);
+                updateContentWidth(700);
+            }
+
+            // Toggle controls visibility
+            function toggleControls() {
+                if (readerControls.style.display === 'none') {
+                    readerControls.style.display = 'flex';
+                    toggleControlsBtn.textContent = 'Hide';
+                } else {
+                    readerControls.style.display = 'none';
+                    toggleControlsBtn.textContent = 'Show';
+                }
+            }
+
+            // Event listeners
+            if (fontSizeSlider) {
+                fontSizeSlider.addEventListener('input', function() {
+                    updateFontSize(this.value);
+                });
+            }
+
+            if (lineHeightSlider) {
+                lineHeightSlider.addEventListener('input', function() {
+                    updateLineHeight(this.value);
+                });
+            }
+
+            if (contentWidthSlider) {
+                contentWidthSlider.addEventListener('input', function() {
+                    updateContentWidth(this.value);
+                });
+            }
+
+            if (resetSettingsBtn) {
+                resetSettingsBtn.addEventListener('click', resetSettings);
+            }
+
+            if (toggleControlsBtn) {
+                toggleControlsBtn.addEventListener('click', toggleControls);
+            }
+
+            // Quick bookmark button
+            const quickBookmarkBtn = document.getElementById('quick-bookmark');
+            if (quickBookmarkBtn) {
+                quickBookmarkBtn.addEventListener('click', toggleBookmark);
+            }
+
+            // Width preset buttons
+            widthPresets.forEach(preset => {
+                preset.addEventListener('click', function() {
+                    const width = this.dataset.width;
+                    contentWidthSlider.value = width;
+                    updateContentWidth(width);
+                });
+            });
+
+            // Double-click theme toggle to show/hide controls
+            if (themeToggle) {
+                themeToggle.addEventListener('dblclick', function(e) {
+                    e.preventDefault();
+                    toggleControls();
+                });
+            }
+
+            // Load settings on page load
+            loadSettings();
+
+            // Initialize active preset
+            updateContentWidth(contentWidthSlider.value);
+
+            // Load bookmarks for this book
+            loadBookmarks();
+        });
+
+        // Bookmark functionality
+        let currentBookmarkId = null;
+
+        // Load bookmarks for current book
+        async function loadBookmarks() {
+            try {
+                const response = await fetch(`/api/bookmarks/{{ book_id }}`);
+                if (response.ok) {
+                    const bookmarks = await response.json();
+                    renderBookmarks(bookmarks);
+
+                    // Check if current position is bookmarked
+                    checkCurrentBookmark();
+                }
+            } catch (error) {
+                console.error('Failed to load bookmarks:', error);
+            }
+        }
+
+        // Render bookmarks list
+        function renderBookmarks(bookmarks) {
+            const container = document.getElementById('bookmarks-list');
+
+            if (bookmarks.length === 0) {
+                container.innerHTML = '<div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 10px;">No bookmarks yet</div>';
+                return;
+            }
+
+            let html = '';
+            bookmarks.forEach(bookmark => {
+                const isActive = bookmark.chapter_index === {{ chapter_index }};
+                const date = new Date(bookmark.created_at).toLocaleDateString();
+                const noteHtml = bookmark.note ? `<div class="bookmark-note">${escapeHtml(bookmark.note)}</div>` : '';
+
+                html += `
+                    <div class="bookmark-item ${isActive ? 'active' : ''}" data-id="${bookmark.id}" data-chapter="${bookmark.chapter_index}">
+                        <div class="bookmark-header">
+                            <div class="bookmark-title">
+                                ${escapeHtml(bookmark.chapter_title || `Chapter ${bookmark.chapter_index + 1}`)}
+                            </div>
+                            <div class="bookmark-actions">
+                                <button class="bookmark-action-btn delete-bookmark" title="Delete bookmark">×</button>
+                            </div>
+                        </div>
+                        ${noteHtml}
+                        <div class="bookmark-meta">
+                            <span>${date}</span>
+                            <span>#${bookmark.chapter_index + 1}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Add event listeners
+            document.querySelectorAll('.bookmark-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('delete-bookmark')) {
+                        const chapterIndex = this.dataset.chapter;
+                        window.location.href = `/read/{{ book_id }}/${chapterIndex}`;
+                    }
+                });
+            });
+
+            document.querySelectorAll('.delete-bookmark').forEach(btn => {
+                btn.addEventListener('click', async function(e) {
+                    e.stopPropagation();
+                    const bookmarkId = this.closest('.bookmark-item').dataset.id;
+                    if (confirm('Delete this bookmark?')) {
+                        await deleteBookmark(bookmarkId);
+                    }
+                });
+            });
+        }
+
+        // Check if current position is bookmarked
+        async function checkCurrentBookmark() {
+            try {
+                const response = await fetch(`/api/bookmarks/check/{{ book_id }}/{{ chapter_index }}`);
+                if (response.ok) {
+                    const result = await response.json();
+                    const addBtn = document.getElementById('add-bookmark-btn');
+                    const quickBtn = document.getElementById('quick-bookmark');
+
+                    if (result.exists) {
+                        currentBookmarkId = result.id;
+                        addBtn.textContent = '✓ Bookmarked';
+                        addBtn.style.background = '#6c757d';
+                        addBtn.title = 'Remove bookmark';
+                        if (quickBtn) {
+                            quickBtn.textContent = '✓ Bookmarked';
+                            quickBtn.classList.add('active');
+                        }
+                    } else {
+                        currentBookmarkId = null;
+                        addBtn.textContent = '+ Add';
+                        addBtn.style.background = '#28a745';
+                        addBtn.title = 'Add bookmark';
+                        if (quickBtn) {
+                            quickBtn.textContent = 'Bookmark';
+                            quickBtn.classList.remove('active');
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to check bookmark:', error);
+            }
+        }
+
+        // Add bookmark
+        async function addBookmark(note = '') {
+            try {
+                const response = await fetch('/api/bookmarks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        book_id: '{{ book_id }}',
+                        chapter_index: {{ chapter_index }},
+                        note: note
+                    })
+                });
+
+                if (response.ok) {
+                    const bookmark = await response.json();
+                    currentBookmarkId = bookmark.id;
+                    await loadBookmarks();
+                    showNotification('Bookmark added!', 'success');
+                    return true;
+                } else {
+                    showNotification('Failed to add bookmark', 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Failed to add bookmark:', error);
+                showNotification('Network error', 'error');
+                return false;
+            }
+        }
+
+        // Delete bookmark
+        async function deleteBookmark(bookmarkId) {
+            try {
+                const response = await fetch(`/api/bookmarks/${bookmarkId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    if (bookmarkId === currentBookmarkId) {
+                        currentBookmarkId = null;
+                    }
+                    await loadBookmarks();
+                    showNotification('Bookmark deleted', 'success');
+                    return true;
+                } else {
+                    showNotification('Failed to delete bookmark', 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Failed to delete bookmark:', error);
+                showNotification('Network error', 'error');
+                return false;
+            }
+        }
+
+        // Show modal for adding bookmark with note
+        function showAddBookmarkModal() {
+            const modalHtml = `
+                <div class="modal-overlay" id="bookmark-modal">
+                    <div class="modal">
+                        <div class="modal-header">
+                            <div class="modal-title">Add Bookmark</div>
+                            <button class="modal-close" id="close-modal">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <p style="margin-bottom: 10px; font-size: 0.9em;">
+                                Current position: <strong>${escapeHtml('{{ current_chapter.title }}')}</strong>
+                            </p>
+                            <textarea
+                                class="modal-input"
+                                id="bookmark-note"
+                                placeholder="Add a note (optional)"
+                                rows="3"
+                                style="resize: vertical; min-height: 60px;"
+                            ></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="modal-btn modal-btn-secondary" id="cancel-bookmark">Cancel</button>
+                            <button class="modal-btn modal-btn-primary" id="save-bookmark">Save Bookmark</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // Event listeners for modal
+            document.getElementById('close-modal').addEventListener('click', closeModal);
+            document.getElementById('cancel-bookmark').addEventListener('click', closeModal);
+            document.getElementById('save-bookmark').addEventListener('click', async () => {
+                const note = document.getElementById('bookmark-note').value.trim();
+                const success = await addBookmark(note);
+                if (success) {
+                    closeModal();
+                }
+            });
+
+            // Close modal on overlay click
+            document.getElementById('bookmark-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+
+            // Focus note input
+            document.getElementById('bookmark-note').focus();
+        }
+
+        // Close modal
+        function closeModal() {
+            const modal = document.getElementById('bookmark-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Toggle bookmark (add/remove)
+        async function toggleBookmark() {
+            if (currentBookmarkId) {
+                // Remove existing bookmark
+                await deleteBookmark(currentBookmarkId);
+            } else {
+                // Add new bookmark
+                showAddBookmarkModal();
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : '#3498db'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 6px;
+                z-index: 1000;
+                font-size: 0.9em;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                animation: fadeIn 0.3s ease-in;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transition = 'opacity 0.3s';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Utility function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event listener for add bookmark button
+        document.addEventListener('DOMContentLoaded', function() {
+            const addBookmarkBtn = document.getElementById('add-bookmark-btn');
+            if (addBookmarkBtn) {
+                addBookmarkBtn.addEventListener('click', toggleBookmark);
+            }
+
+            // Keyboard shortcut: Ctrl+B or Cmd+B to toggle bookmark
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+                    e.preventDefault();
+                    toggleBookmark();
+                }
+            });
         });
     </script>
 </body>

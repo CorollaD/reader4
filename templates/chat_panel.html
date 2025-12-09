@@ -1,10 +1,23 @@
 <!-- Chat Panel Component -->
-<div id="chat-panel" style="width: 350px; background: #f8f9fa; border-left: 1px solid #e9ecef; display: flex; flex-direction: column; height: 100vh; overflow: hidden;">
+<div id="chat-panel" style="background: #f8f9fa; border-left: 1px solid #e9ecef; display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative;">
     <!-- Chat Header -->
-    <div style="padding: 15px; border-bottom: 1px solid #e9ecef; background: #fff;">
+    <div style="padding: 15px; border-bottom: 1px solid #e9ecef; background: #fff; position: relative;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <h3 style="margin: 0; font-size: 1.1em; color: #333;">Reading Assistant</h3>
-            <div>
+            <div style="display: flex; align-items: center; gap: 5px;">
+                <div class="chat-size-controls" style="display: flex; align-items: center; margin-right: 10px;">
+                    <button id="chat-narrower" title="Make chat panel narrower" style="background: #6c757d; color: white; border: none; width: 24px; height: 24px; border-radius: 3px; font-size: 0.8em; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5"></path>
+                        </svg>
+                    </button>
+                    <span id="chat-width-value" style="font-size: 0.8em; color: #666; margin: 0 8px; min-width: 40px; text-align: center;">350px</span>
+                    <button id="chat-wider" title="Make chat panel wider" style="background: #6c757d; color: white; border: none; width: 24px; height: 24px; border-radius: 3px; font-size: 0.8em; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"></path>
+                        </svg>
+                    </button>
+                </div>
                 <button id="toggle-context" style="background: #6c757d; color: white; border: none; padding: 5px 10px; border-radius: 3px; font-size: 0.8em; margin-right: 5px; cursor: pointer;">
                     Context: <span id="context-status">ON</span>
                 </button>
@@ -16,6 +29,9 @@
         <div style="margin-top: 8px; font-size: 0.85em; color: #666;">
             Discussing: <strong id="current-chapter-title">{{ current_chapter.title }}</strong>
         </div>
+
+        <!-- Resize handle -->
+        <div id="chat-resize-handle" style="position: absolute; left: -5px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 10;"></div>
     </div>
 
     <!-- Chat Messages Container -->
@@ -233,6 +249,62 @@
         cursor: not-allowed;
         transform: none;
     }
+
+    /* Chat panel resize styles */
+    #chat-resize-handle:hover {
+        background: rgba(0, 0, 0, 0.1);
+    }
+
+    #chat-resize-handle.resizing {
+        background: rgba(52, 152, 219, 0.3);
+    }
+
+    .chat-size-controls button:hover {
+        background: #5a6268;
+    }
+
+    .chat-size-controls button:active {
+        transform: scale(0.95);
+    }
+
+    /* Dark mode styles for chat panel */
+    body.dark-mode #chat-panel {
+        background: #1e1e1e;
+        border-left: 1px solid #333;
+    }
+
+    body.dark-mode #chat-panel > div:first-child {
+        background: #2a2a2a;
+        border-bottom: 1px solid #333;
+    }
+
+    body.dark-mode #chat-panel h3 {
+        color: #e0e0e0;
+    }
+
+    body.dark-mode #chat-panel > div:first-child > div:last-child {
+        color: #b0b0b0;
+    }
+
+    body.dark-mode #chat-panel strong {
+        color: #ffffff;
+    }
+
+    body.dark-mode .chat-size-controls button {
+        background: #444;
+    }
+
+    body.dark-mode .chat-size-controls button:hover {
+        background: #555;
+    }
+
+    body.dark-mode #chat-width-value {
+        color: #b0b0b0;
+    }
+
+    body.dark-mode #chat-resize-handle:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
 </style>
 
 <script>
@@ -240,6 +312,14 @@
     let includeContext = true;
     let conversationId = null;
     let isLoading = false;
+
+    // Chat panel resize state
+    let isResizing = false;
+    let chatPanel = document.getElementById('chat-panel');
+    let chatWidthValue = document.getElementById('chat-width-value');
+    const MIN_CHAT_WIDTH = 250;
+    const MAX_CHAT_WIDTH = 600;
+    const DEFAULT_CHAT_WIDTH = 350;
 
     // Initialize conversation ID
     conversationId = `{{ book_id }}_{{ chapter_index }}`;
@@ -450,6 +530,61 @@
         setTimeout(() => notification.remove(), 2000);
     }
 
+    // Chat panel resize functions
+    function loadChatWidth() {
+        const savedWidth = localStorage.getItem('chat-panel-width');
+        if (savedWidth) {
+            setChatWidth(parseInt(savedWidth));
+        } else {
+            setChatWidth(DEFAULT_CHAT_WIDTH);
+        }
+    }
+
+    function saveChatWidth(width) {
+        localStorage.setItem('chat-panel-width', width.toString());
+    }
+
+    function setChatWidth(width) {
+        // Ensure width is within bounds
+        width = Math.max(MIN_CHAT_WIDTH, Math.min(MAX_CHAT_WIDTH, width));
+
+        chatPanel.style.width = width + 'px';
+        chatWidthValue.textContent = width + 'px';
+        saveChatWidth(width);
+    }
+
+    function adjustChatWidth(delta) {
+        const currentWidth = parseInt(chatPanel.style.width) || DEFAULT_CHAT_WIDTH;
+        const newWidth = currentWidth + delta;
+        setChatWidth(newWidth);
+    }
+
+    function startResize(e) {
+        e.preventDefault();
+        isResizing = true;
+        document.getElementById('chat-resize-handle').classList.add('resizing');
+
+        const startX = e.clientX;
+        const startWidth = parseInt(chatPanel.style.width) || DEFAULT_CHAT_WIDTH;
+
+        function doResize(e) {
+            if (!isResizing) return;
+            const delta = startX - e.clientX;
+            const newWidth = startWidth + delta;
+            setChatWidth(newWidth);
+        }
+
+        function stopResize() {
+            isResizing = false;
+            document.getElementById('chat-resize-handle').classList.remove('resizing');
+            document.removeEventListener('mousemove', doResize);
+            document.removeEventListener('mouseup', stopResize);
+        }
+
+        document.addEventListener('mousemove', doResize);
+        document.addEventListener('mouseup', stopResize);
+    }
+
     // Auto-resize textarea
     function autoResizeTextarea(textarea) {
         textarea.style.height = 'auto';
@@ -461,10 +596,18 @@
         // Load conversation history
         loadConversationHistory();
 
+        // Load chat panel width
+        loadChatWidth();
+
         // Setup event listeners
         document.getElementById('send-button').addEventListener('click', sendMessage);
         document.getElementById('clear-chat').addEventListener('click', clearChat);
         document.getElementById('toggle-context').addEventListener('click', toggleContext);
+
+        // Chat panel resize listeners
+        document.getElementById('chat-narrower').addEventListener('click', () => adjustChatWidth(-50));
+        document.getElementById('chat-wider').addEventListener('click', () => adjustChatWidth(50));
+        document.getElementById('chat-resize-handle').addEventListener('mousedown', startResize);
 
         const chatInput = document.getElementById('chat-input');
 

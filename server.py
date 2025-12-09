@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
+import uuid
+from datetime import datetime
 
 from reader3 import Book, BookMetadata, ChapterContent, TOCEntry
 
@@ -28,6 +30,9 @@ LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "2000"))
 # In-memory conversation storage (for simplicity, in production use a database)
 conversations: Dict[str, List[Dict[str, Any]]] = {}
 
+# Bookmarks storage
+BOOKMARKS_FILE = "bookmarks.json"
+
 # Pydantic Models
 class Message(BaseModel):
     role: str
@@ -44,6 +49,21 @@ class ChatResponse(BaseModel):
     response: str
     conversation_id: str
     context_used: bool
+
+# Bookmark Models
+class BookmarkCreate(BaseModel):
+    book_id: str
+    chapter_index: int
+    note: Optional[str] = None
+
+class BookmarkResponse(BaseModel):
+    id: str
+    book_id: str
+    chapter_index: int
+    note: Optional[str]
+    created_at: str
+    chapter_title: Optional[str] = None
+    book_title: Optional[str] = None
 
 @lru_cache(maxsize=10)
 def load_book_cached(folder_name: str) -> Optional[Book]:
@@ -217,6 +237,65 @@ def add_to_conversation(conversation_id: str, role: str, content: str):
     if len(conversations[conversation_id]) > 20:
         conversations[conversation_id] = conversations[conversation_id][-20:]
 
+# Bookmark Management Functions
+def load_bookmarks() -> List[Dict[str, Any]]:
+    """Load bookmarks from JSON file."""
+    if not os.path.exists(BOOKMARKS_FILE):
+        return []
+
+    try:
+        with open(BOOKMARKS_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"Error loading bookmarks: {e}")
+        return []
+
+def save_bookmarks(bookmarks: List[Dict[str, Any]]):
+    """Save bookmarks to JSON file."""
+    try:
+        with open(BOOKMARKS_FILE, 'w', encoding='utf-8') as f:
+            json.dump(bookmarks, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Error saving bookmarks: {e}")
+
+def add_bookmark(bookmark: BookmarkCreate) -> str:
+    """Add a new bookmark and return its ID."""
+    bookmarks = load_bookmarks()
+    bookmark_id = str(uuid.uuid4())
+
+    new_bookmark = {
+        "id": bookmark_id,
+        "book_id": bookmark.book_id,
+        "chapter_index": bookmark.chapter_index,
+        "note": bookmark.note,
+        "created_at": datetime.now().isoformat()
+    }
+
+    bookmarks.append(new_bookmark)
+    save_bookmarks(bookmarks)
+    return bookmark_id
+
+def delete_bookmark(bookmark_id: str) -> bool:
+    """Delete a bookmark by ID."""
+    bookmarks = load_bookmarks()
+    initial_length = len(bookmarks)
+
+    bookmarks = [b for b in bookmarks if b["id"] != bookmark_id]
+
+    if len(bookmarks) < initial_length:
+        save_bookmarks(bookmarks)
+        return True
+    return False
+
+def get_bookmarks() -> List[Dict[str, Any]]:
+    """Get all bookmarks."""
+    return load_bookmarks()
+
+def get_bookmarks_for_book(book_id: str) -> List[Dict[str, Any]]:
+    """Get bookmarks for a specific book."""
+    bookmarks = load_bookmarks()
+    return [b for b in bookmarks if b["book_id"] == book_id]
+
 # LLM API Endpoints
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_with_llm(request: ChatRequest):
@@ -290,6 +369,116 @@ async def clear_conversation(conversation_id: str):
     if conversation_id in conversations:
         conversations[conversation_id] = []
     return JSONResponse(content={"status": "cleared"})
+
+# Bookmark API Endpoints
+@app.post("/api/bookmarks", response_model=BookmarkResponse)
+async def create_bookmark(bookmark: BookmarkCreate):
+    """Create a new bookmark."""
+    # Verify the book exists
+    book = load_book_cached(bookmark.book_id)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    # Verify chapter index is valid
+    if bookmark.chapter_index < 0 or bookmark.chapter_index >= len(book.spine):
+        raise HTTPException(status_code=400, detail="Invalid chapter index")
+
+    # Add bookmark
+    bookmark_id = add_bookmark(bookmark)
+
+    # Get chapter title
+    chapter_title = book.spine[bookmark.chapter_index].title
+
+    return BookmarkResponse(
+        id=bookmark_id,
+        book_id=bookmark.book_id,
+        chapter_index=bookmark.chapter_index,
+        note=bookmark.note,
+        created_at=datetime.now().isoformat(),
+        chapter_title=chapter_title,
+        book_title=book.metadata.title
+    )
+
+@app.get("/api/bookmarks", response_model=List[BookmarkResponse])
+async def list_bookmarks():
+    """Get all bookmarks with enriched information."""
+    bookmarks = get_bookmarks()
+    enriched_bookmarks = []
+
+    for bookmark in bookmarks:
+        # Load book to get titles
+        book = load_book_cached(bookmark["book_id"])
+        if book:
+            chapter_title = None
+            if bookmark["chapter_index"] < len(book.spine):
+                chapter_title = book.spine[bookmark["chapter_index"]].title
+
+            enriched_bookmarks.append(BookmarkResponse(
+                id=bookmark["id"],
+                book_id=bookmark["book_id"],
+                chapter_index=bookmark["chapter_index"],
+                note=bookmark.get("note"),
+                created_at=bookmark["created_at"],
+                chapter_title=chapter_title,
+                book_title=book.metadata.title
+            ))
+        else:
+            # Book might have been deleted, include basic info
+            enriched_bookmarks.append(BookmarkResponse(
+                id=bookmark["id"],
+                book_id=bookmark["book_id"],
+                chapter_index=bookmark["chapter_index"],
+                note=bookmark.get("note"),
+                created_at=bookmark["created_at"],
+                chapter_title=None,
+                book_title=None
+            ))
+
+    return enriched_bookmarks
+
+@app.get("/api/bookmarks/{book_id}", response_model=List[BookmarkResponse])
+async def list_bookmarks_for_book(book_id: str):
+    """Get bookmarks for a specific book."""
+    book = load_book_cached(book_id)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    bookmarks = get_bookmarks_for_book(book_id)
+    enriched_bookmarks = []
+
+    for bookmark in bookmarks:
+        chapter_title = None
+        if bookmark["chapter_index"] < len(book.spine):
+            chapter_title = book.spine[bookmark["chapter_index"]].title
+
+        enriched_bookmarks.append(BookmarkResponse(
+            id=bookmark["id"],
+            book_id=bookmark["book_id"],
+            chapter_index=bookmark["chapter_index"],
+            note=bookmark.get("note"),
+            created_at=bookmark["created_at"],
+            chapter_title=chapter_title,
+            book_title=book.metadata.title
+        ))
+
+    return enriched_bookmarks
+
+@app.delete("/api/bookmarks/{bookmark_id}")
+async def remove_bookmark(bookmark_id: str):
+    """Delete a bookmark."""
+    success = delete_bookmark(bookmark_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Bookmark not found")
+    return JSONResponse(content={"status": "deleted", "id": bookmark_id})
+
+@app.get("/api/bookmarks/check/{book_id}/{chapter_index}")
+async def check_bookmark_exists(book_id: str, chapter_index: int):
+    """Check if a bookmark exists for the current position."""
+    bookmarks = get_bookmarks_for_book(book_id)
+    for bookmark in bookmarks:
+        if bookmark["chapter_index"] == chapter_index:
+            return JSONResponse(content={"exists": True, "id": bookmark["id"]})
+    return JSONResponse(content={"exists": False})
 
 if __name__ == "__main__":
     import uvicorn
