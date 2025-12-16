@@ -1,6 +1,8 @@
 # reader4 
 
-fork from reader3, add some function by vibe coding. such as llm chatbox, bookmark, notes ;
+AI Reading Assistant ，fork from reader3（https://github.com/karpathy/reader3），add llm chat， bookmark，notes function，thanks reader3 and karpathy。
+
+
 ![reader3](reader3.png)
 
 A lightweight, self-hosted EPUB reader that lets you read through EPUB books one chapter at a time. This makes it very easy to copy paste the contents of a chapter to an LLM, to read along. Basically - get epub books (e.g. [Project Gutenberg](https://www.gutenberg.org/) has many), open them up in this reader, copy paste text around to your favorite LLM, and read together and along.
