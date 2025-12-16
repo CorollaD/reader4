@@ -424,6 +424,168 @@
             color: #f48fb1;
         }
 
+        /* Note Styles */
+        .note-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .note-item:hover {
+            background: #f8f9fa;
+            border-color: #3498db;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .note-item.active {
+            background: #e3f2fd;
+            border-color: #3498db;
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 5px;
+        }
+
+        .note-title {
+            font-weight: 600;
+            font-size: 0.9em;
+            color: #495057;
+            flex: 1;
+            margin-right: 10px;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .note-action-btn {
+            background: none;
+            border: none;
+            color: #6c757d;
+            cursor: pointer;
+            font-size: 0.8em;
+            padding: 2px 5px;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+
+        .note-action-btn:hover {
+            background: #e9ecef;
+            color: #dc3545;
+        }
+
+        .note-content {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: 5px;
+            line-height: 1.4;
+            max-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+
+        .note-meta {
+            font-size: 0.75em;
+            color: #adb5bd;
+            margin-top: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .note-btn {
+            transition: all 0.2s;
+        }
+
+        .note-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .note-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Dark mode for notes */
+        body.dark-mode .note-item {
+            background: #2a2a2a;
+            border-color: #444;
+        }
+
+        body.dark-mode .note-item:hover {
+            background: #333;
+            border-color: #64b5f6;
+        }
+
+        body.dark-mode .note-item.active {
+            background: #1a237e;
+            border-color: #64b5f6;
+        }
+
+        body.dark-mode .note-title {
+            color: #e0e0e0;
+        }
+
+        body.dark-mode .note-content {
+            color: #b0b0b0;
+        }
+
+        body.dark-mode .note-meta {
+            color: #888;
+        }
+
+        body.dark-mode .note-action-btn:hover {
+            background: #444;
+            color: #f48fb1;
+        }
+
+        /* Modal for adding notes */
+        .note-modal .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .note-modal textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Copy button styles */
+        .copy-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.75em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: #5a6268;
+        }
+
+        body.dark-mode .copy-btn {
+            background: #444;
+            color: #e0e0e0;
+        }
+
+        body.dark-mode .copy-btn:hover {
+            background: #555;
+        }
+
         /* Modal for adding bookmarks */
         .modal-overlay {
             position: fixed;
@@ -603,6 +765,22 @@
                 <!-- Bookmarks will be loaded here -->
                 <div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 10px;">
                     No bookmarks yet
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes Section -->
+        <div class="notes-section" style="margin-top: 30px; border-top: 1px solid #dee2e6; padding-top: 20px;">
+            <div class="nav-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Notes</span>
+                <button id="add-note-btn" class="note-btn" style="background: #3498db; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.8em; cursor: pointer;">
+                    + Add
+                </button>
+            </div>
+            <div id="notes-list" style="margin-top: 10px;">
+                <!-- Notes will be loaded here -->
+                <div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 10px;">
+                    No notes yet
                 </div>
             </div>
         </div>
@@ -1225,6 +1403,502 @@
             div.textContent = text;
             return div.innerHTML;
         }
+
+        // Note functionality
+        // Load notes for current book
+        async function loadNotes() {
+            try {
+                const response = await fetch(`/api/notes/{{ book_id }}`);
+                if (response.ok) {
+                    const notes = await response.json();
+                    renderNotes(notes);
+                }
+            } catch (error) {
+                console.error('Failed to load notes:', error);
+            }
+        }
+
+        // Render notes list
+        function renderNotes(notes) {
+            const container = document.getElementById('notes-list');
+
+            if (notes.length === 0) {
+                container.innerHTML = '<div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 10px;">No notes yet</div>';
+                return;
+            }
+
+            let html = '';
+            notes.forEach(note => {
+                const date = new Date(note.created_at).toLocaleDateString();
+                const updatedDate = new Date(note.updated_at).toLocaleDateString();
+                const chapterInfo = note.chapter_index !== null ? `Chapter ${note.chapter_index + 1}` : 'General';
+                const chapterTitle = note.chapter_title ? `: ${escapeHtml(note.chapter_title)}` : '';
+                const contentPreview = note.content.length > 100 ? note.content.substring(0, 100) + '...' : note.content;
+
+                html += `
+                    <div class="note-item" data-id="${note.id}">
+                        <div class="note-header">
+                            <div class="note-title">
+                                ${escapeHtml(note.title)}
+                            </div>
+                            <div class="note-actions">
+                                <button class="note-action-btn copy-note" title="Copy note content">⎘</button>
+                                <button class="note-action-btn edit-note" title="Edit note">✎</button>
+                                <button class="note-action-btn delete-note" title="Delete note">×</button>
+                            </div>
+                        </div>
+                        <div class="note-content">
+                            ${escapeHtml(contentPreview)}
+                        </div>
+                        <div class="note-meta">
+                            <span>${chapterInfo}${chapterTitle}</span>
+                            <span>Updated: ${updatedDate}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Add event listeners
+            document.querySelectorAll('.note-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('note-action-btn')) {
+                        showNoteDetail(this.dataset.id);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.copy-note').forEach(btn => {
+                btn.addEventListener('click', async function(e) {
+                    e.stopPropagation();
+                    const noteId = this.closest('.note-item').dataset.id;
+                    await copyNoteContent(noteId);
+                });
+            });
+
+            document.querySelectorAll('.edit-note').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const noteId = this.closest('.note-item').dataset.id;
+                    showEditNoteModal(noteId);
+                });
+            });
+
+            document.querySelectorAll('.delete-note').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const noteId = this.closest('.note-item').dataset.id;
+                    deleteNote(noteId);
+                });
+            });
+        }
+
+        // Show note detail modal
+        async function showNoteDetail(noteId) {
+            try {
+                const response = await fetch(`/api/notes/single/${noteId}`);
+                if (response.ok) {
+                    const note = await response.json();
+                    showNoteDetailModal(note);
+                }
+            } catch (error) {
+                console.error('Failed to load note:', error);
+                showNotification('Failed to load note', 'error');
+            }
+        }
+
+        // Show note detail modal
+        function showNoteDetailModal(note) {
+            const date = new Date(note.created_at).toLocaleString();
+            const updatedDate = new Date(note.updated_at).toLocaleString();
+            const chapterInfo = note.chapter_index !== null ? `Chapter ${note.chapter_index + 1}` : 'General';
+            const chapterTitle = note.chapter_title ? `: ${escapeHtml(note.chapter_title)}` : '';
+
+            const modalHtml = `
+                <div class="modal-overlay note-modal" id="note-detail-modal">
+                    <div class="modal">
+                        <div class="modal-header">
+                            <div class="modal-title">${escapeHtml(note.title)}</div>
+                            <button class="modal-close" id="close-note-detail">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <div style="font-size: 0.9em; color: #6c757d; margin-bottom: 10px;">
+                                <div>${chapterInfo}${chapterTitle}</div>
+                                <div>Created: ${date}</div>
+                                <div>Updated: ${updatedDate}</div>
+                            </div>
+                            <div style="white-space: pre-wrap; line-height: 1.6; padding: 10px; background: #f8f9fa; border-radius: 4px; max-height: 300px; overflow-y: auto;">
+                                ${escapeHtml(note.content)}
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="copy-btn" id="copy-note-content" style="margin-right: auto;">Copy Content</button>
+                            <button class="modal-btn modal-btn-secondary" id="close-note-detail-btn">Close</button>
+                            <button class="modal-btn modal-btn-primary" id="edit-note-btn">Edit</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // Event listeners for modal
+            document.getElementById('close-note-detail').addEventListener('click', () => closeNoteDetailModal());
+            document.getElementById('close-note-detail-btn').addEventListener('click', () => closeNoteDetailModal());
+            document.getElementById('copy-note-content').addEventListener('click', () => copyToClipboard(note.content));
+            document.getElementById('edit-note-btn').addEventListener('click', () => {
+                closeNoteDetailModal();
+                showEditNoteModal(note.id);
+            });
+
+            // Close modal on overlay click
+            document.getElementById('note-detail-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeNoteDetailModal();
+                }
+            });
+        }
+
+        // Close note detail modal
+        function closeNoteDetailModal() {
+            const modal = document.getElementById('note-detail-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Copy note content to clipboard
+        async function copyNoteContent(noteId) {
+            try {
+                const response = await fetch(`/api/notes/single/${noteId}`);
+                if (response.ok) {
+                    const note = await response.json();
+                    await copyToClipboard(note.content);
+                    showNotification('Note content copied to clipboard!', 'success');
+                }
+            } catch (error) {
+                console.error('Failed to copy note:', error);
+                showNotification('Failed to copy note', 'error');
+            }
+        }
+
+        // Copy text to clipboard
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (error) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    return true;
+                } catch (err) {
+                    document.body.removeChild(textArea);
+                    return false;
+                }
+            }
+        }
+
+        // Show modal for adding note
+        function showAddNoteModal() {
+            const modalHtml = `
+                <div class="modal-overlay note-modal" id="note-modal">
+                    <div class="modal">
+                        <div class="modal-header">
+                            <div class="modal-title">Add Note</div>
+                            <button class="modal-close" id="close-note-modal">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <p style="margin-bottom: 5px; font-size: 0.9em;">
+                                Current position: <strong>${escapeHtml('{{ current_chapter.title }}')}</strong>
+                            </p>
+                            <input
+                                type="text"
+                                class="modal-input"
+                                id="note-title"
+                                placeholder="Note title"
+                                value="Note from Chapter {{ chapter_index + 1 }}"
+                            >
+                            <textarea
+                                class="modal-input"
+                                id="note-content"
+                                placeholder="Note content"
+                                rows="6"
+                                style="resize: vertical; min-height: 100px;"
+                            ></textarea>
+                            <div style="font-size: 0.85em; color: #6c757d;">
+                                <label>
+                                    <input type="checkbox" id="link-to-current-chapter" checked>
+                                    Link to current chapter (Chapter {{ chapter_index + 1 }})
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="modal-btn modal-btn-secondary" id="cancel-note">Cancel</button>
+                            <button class="modal-btn modal-btn-primary" id="save-note">Save Note</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // Event listeners for modal
+            document.getElementById('close-note-modal').addEventListener('click', closeAddNoteModal);
+            document.getElementById('cancel-note').addEventListener('click', closeAddNoteModal);
+            document.getElementById('save-note').addEventListener('click', async () => {
+                const title = document.getElementById('note-title').value.trim();
+                const content = document.getElementById('note-content').value.trim();
+                const linkToChapter = document.getElementById('link-to-current-chapter').checked;
+
+                if (!title) {
+                    showNotification('Please enter a title', 'error');
+                    return;
+                }
+
+                if (!content) {
+                    showNotification('Please enter content', 'error');
+                    return;
+                }
+
+                const noteData = {
+                    book_id: '{{ book_id }}',
+                    title: title,
+                    content: content,
+                    chapter_index: linkToChapter ? {{ chapter_index }} : null
+                };
+
+                const success = await addNote(noteData);
+                if (success) {
+                    closeAddNoteModal();
+                }
+            });
+
+            // Close modal on overlay click
+            document.getElementById('note-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeAddNoteModal();
+                }
+            });
+
+            // Focus title input
+            document.getElementById('note-title').focus();
+        }
+
+        // Show modal for editing note
+        async function showEditNoteModal(noteId) {
+            try {
+                const response = await fetch(`/api/notes/single/${noteId}`);
+                if (response.ok) {
+                    const note = await response.json();
+                    showEditNoteModalWithData(note);
+                }
+            } catch (error) {
+                console.error('Failed to load note for editing:', error);
+                showNotification('Failed to load note', 'error');
+            }
+        }
+
+        // Show edit note modal with data
+        function showEditNoteModalWithData(note) {
+            const modalHtml = `
+                <div class="modal-overlay note-modal" id="edit-note-modal">
+                    <div class="modal">
+                        <div class="modal-header">
+                            <div class="modal-title">Edit Note</div>
+                            <button class="modal-close" id="close-edit-note-modal">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <input
+                                type="text"
+                                class="modal-input"
+                                id="edit-note-title"
+                                placeholder="Note title"
+                                value="${escapeHtml(note.title)}"
+                            >
+                            <textarea
+                                class="modal-input"
+                                id="edit-note-content"
+                                placeholder="Note content"
+                                rows="6"
+                                style="resize: vertical; min-height: 100px;"
+                            >${escapeHtml(note.content)}</textarea>
+                            <div style="font-size: 0.85em; color: #6c757d;">
+                                <label>
+                                    <input type="checkbox" id="edit-link-to-chapter" ${note.chapter_index !== null ? 'checked' : ''}>
+                                    Link to chapter: ${note.chapter_index !== null ? `Chapter ${note.chapter_index + 1}` : 'Not linked'}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="modal-btn modal-btn-secondary" id="cancel-edit-note">Cancel</button>
+                            <button class="modal-btn modal-btn-primary" id="save-edit-note">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // Event listeners for modal
+            document.getElementById('close-edit-note-modal').addEventListener('click', closeEditNoteModal);
+            document.getElementById('cancel-edit-note').addEventListener('click', closeEditNoteModal);
+            document.getElementById('save-edit-note').addEventListener('click', async () => {
+                const title = document.getElementById('edit-note-title').value.trim();
+                const content = document.getElementById('edit-note-content').value.trim();
+                const linkToChapter = document.getElementById('edit-link-to-chapter').checked;
+
+                if (!title) {
+                    showNotification('Please enter a title', 'error');
+                    return;
+                }
+
+                if (!content) {
+                    showNotification('Please enter content', 'error');
+                    return;
+                }
+
+                const noteData = {
+                    title: title,
+                    content: content,
+                    chapter_index: linkToChapter ? (note.chapter_index !== null ? note.chapter_index : {{ chapter_index }}) : null
+                };
+
+                const success = await updateNote(note.id, noteData);
+                if (success) {
+                    closeEditNoteModal();
+                }
+            });
+
+            // Close modal on overlay click
+            document.getElementById('edit-note-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeEditNoteModal();
+                }
+            });
+
+            // Focus title input
+            document.getElementById('edit-note-title').focus();
+        }
+
+        // Close add note modal
+        function closeAddNoteModal() {
+            const modal = document.getElementById('note-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Close edit note modal
+        function closeEditNoteModal() {
+            const modal = document.getElementById('edit-note-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Add note
+        async function addNote(noteData) {
+            try {
+                const response = await fetch('/api/notes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(noteData)
+                });
+
+                if (response.ok) {
+                    await loadNotes();
+                    showNotification('Note added!', 'success');
+                    return true;
+                } else {
+                    showNotification('Failed to add note', 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Failed to add note:', error);
+                showNotification('Network error', 'error');
+                return false;
+            }
+        }
+
+        // Update note
+        async function updateNote(noteId, noteData) {
+            try {
+                const response = await fetch(`/api/notes/${noteId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(noteData)
+                });
+
+                if (response.ok) {
+                    await loadNotes();
+                    showNotification('Note updated!', 'success');
+                    return true;
+                } else {
+                    showNotification('Failed to update note', 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Failed to update note:', error);
+                showNotification('Network error', 'error');
+                return false;
+            }
+        }
+
+        // Delete note
+        async function deleteNote(noteId) {
+            if (!confirm('Delete this note?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/notes/${noteId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadNotes();
+                    showNotification('Note deleted', 'success');
+                    return true;
+                } else {
+                    showNotification('Failed to delete note', 'error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Failed to delete note:', error);
+                showNotification('Network error', 'error');
+                return false;
+            }
+        }
+
+        // Initialize notes on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotes();
+
+            // Add event listener for add note button
+            const addNoteBtn = document.getElementById('add-note-btn');
+            if (addNoteBtn) {
+                addNoteBtn.addEventListener('click', showAddNoteModal);
+            }
+
+            // Keyboard shortcut: Ctrl+N or Cmd+N to add note
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                    e.preventDefault();
+                    showAddNoteModal();
+                }
+            });
+        });
 
         // Event listener for add bookmark button
         document.addEventListener('DOMContentLoaded', function() {

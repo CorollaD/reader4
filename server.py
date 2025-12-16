@@ -33,6 +33,9 @@ conversations: Dict[str, List[Dict[str, Any]]] = {}
 # Bookmarks storage
 BOOKMARKS_FILE = "bookmarks.json"
 
+# Notes storage
+NOTES_FILE = "notes.json"
+
 # Pydantic Models
 class Message(BaseModel):
     role: str
@@ -64,6 +67,29 @@ class BookmarkResponse(BaseModel):
     created_at: str
     chapter_title: Optional[str] = None
     book_title: Optional[str] = None
+
+# Note Models
+class NoteCreate(BaseModel):
+    book_id: str
+    title: str
+    content: str
+    chapter_index: Optional[int] = None
+
+class NoteUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    chapter_index: Optional[int] = None
+
+class NoteResponse(BaseModel):
+    id: str
+    book_id: str
+    title: str
+    content: str
+    chapter_index: Optional[int]
+    created_at: str
+    updated_at: str
+    book_title: Optional[str] = None
+    chapter_title: Optional[str] = None
 
 @lru_cache(maxsize=10)
 def load_book_cached(folder_name: str) -> Optional[Book]:
@@ -296,6 +322,92 @@ def get_bookmarks_for_book(book_id: str) -> List[Dict[str, Any]]:
     bookmarks = load_bookmarks()
     return [b for b in bookmarks if b["book_id"] == book_id]
 
+# Note Management Functions
+def load_notes() -> List[Dict[str, Any]]:
+    """Load notes from JSON file."""
+    if not os.path.exists(NOTES_FILE):
+        return []
+
+    try:
+        with open(NOTES_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"Error loading notes: {e}")
+        return []
+
+def save_notes(notes: List[Dict[str, Any]]):
+    """Save notes to JSON file."""
+    try:
+        with open(NOTES_FILE, 'w', encoding='utf-8') as f:
+            json.dump(notes, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Error saving notes: {e}")
+
+def add_note(note: NoteCreate) -> str:
+    """Add a new note and return its ID."""
+    notes = load_notes()
+    note_id = str(uuid.uuid4())
+    now = datetime.now().isoformat()
+
+    new_note = {
+        "id": note_id,
+        "book_id": note.book_id,
+        "title": note.title,
+        "content": note.content,
+        "chapter_index": note.chapter_index,
+        "created_at": now,
+        "updated_at": now
+    }
+
+    notes.append(new_note)
+    save_notes(notes)
+    return note_id
+
+def update_note(note_id: str, note_update: NoteUpdate) -> bool:
+    """Update a note by ID."""
+    notes = load_notes()
+    for note in notes:
+        if note["id"] == note_id:
+            if note_update.title is not None:
+                note["title"] = note_update.title
+            if note_update.content is not None:
+                note["content"] = note_update.content
+            if note_update.chapter_index is not None:
+                note["chapter_index"] = note_update.chapter_index
+            note["updated_at"] = datetime.now().isoformat()
+            save_notes(notes)
+            return True
+    return False
+
+def delete_note(note_id: str) -> bool:
+    """Delete a note by ID."""
+    notes = load_notes()
+    initial_length = len(notes)
+
+    notes = [n for n in notes if n["id"] != note_id]
+
+    if len(notes) < initial_length:
+        save_notes(notes)
+        return True
+    return False
+
+def get_notes() -> List[Dict[str, Any]]:
+    """Get all notes."""
+    return load_notes()
+
+def get_notes_for_book(book_id: str) -> List[Dict[str, Any]]:
+    """Get notes for a specific book."""
+    notes = load_notes()
+    return [n for n in notes if n["book_id"] == book_id]
+
+def get_note_by_id(note_id: str) -> Optional[Dict[str, Any]]:
+    """Get a note by its ID."""
+    notes = load_notes()
+    for note in notes:
+        if note["id"] == note_id:
+            return note
+    return None
+
 # LLM API Endpoints
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_with_llm(request: ChatRequest):
@@ -479,6 +591,189 @@ async def check_bookmark_exists(book_id: str, chapter_index: int):
         if bookmark["chapter_index"] == chapter_index:
             return JSONResponse(content={"exists": True, "id": bookmark["id"]})
     return JSONResponse(content={"exists": False})
+
+# Note API Endpoints
+@app.post("/api/notes", response_model=NoteResponse)
+async def create_note(note: NoteCreate):
+    """Create a new note."""
+    # Verify the book exists
+    book = load_book_cached(note.book_id)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    # Verify chapter index is valid if provided
+    if note.chapter_index is not None:
+        if note.chapter_index < 0 or note.chapter_index >= len(book.spine):
+            raise HTTPException(status_code=400, detail="Invalid chapter index")
+
+    # Add note
+    note_id = add_note(note)
+
+    # Get enriched information
+    chapter_title = None
+    if note.chapter_index is not None:
+        chapter_title = book.spine[note.chapter_index].title
+
+    return NoteResponse(
+        id=note_id,
+        book_id=note.book_id,
+        title=note.title,
+        content=note.content,
+        chapter_index=note.chapter_index,
+        created_at=datetime.now().isoformat(),
+        updated_at=datetime.now().isoformat(),
+        book_title=book.metadata.title,
+        chapter_title=chapter_title
+    )
+
+@app.get("/api/notes", response_model=List[NoteResponse])
+async def list_notes():
+    """Get all notes with enriched information."""
+    notes = get_notes()
+    enriched_notes = []
+
+    for note in notes:
+        # Load book to get titles
+        book = load_book_cached(note["book_id"])
+        if book:
+            chapter_title = None
+            if note["chapter_index"] is not None and note["chapter_index"] < len(book.spine):
+                chapter_title = book.spine[note["chapter_index"]].title
+
+            enriched_notes.append(NoteResponse(
+                id=note["id"],
+                book_id=note["book_id"],
+                title=note["title"],
+                content=note["content"],
+                chapter_index=note.get("chapter_index"),
+                created_at=note["created_at"],
+                updated_at=note["updated_at"],
+                book_title=book.metadata.title,
+                chapter_title=chapter_title
+            ))
+        else:
+            # Book might have been deleted, include basic info
+            enriched_notes.append(NoteResponse(
+                id=note["id"],
+                book_id=note["book_id"],
+                title=note["title"],
+                content=note["content"],
+                chapter_index=note.get("chapter_index"),
+                created_at=note["created_at"],
+                updated_at=note["updated_at"],
+                book_title=None,
+                chapter_title=None
+            ))
+
+    return enriched_notes
+
+@app.get("/api/notes/{book_id}", response_model=List[NoteResponse])
+async def list_notes_for_book(book_id: str):
+    """Get notes for a specific book."""
+    book = load_book_cached(book_id)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    notes = get_notes_for_book(book_id)
+    enriched_notes = []
+
+    for note in notes:
+        chapter_title = None
+        if note["chapter_index"] is not None and note["chapter_index"] < len(book.spine):
+            chapter_title = book.spine[note["chapter_index"]].title
+
+        enriched_notes.append(NoteResponse(
+            id=note["id"],
+            book_id=note["book_id"],
+            title=note["title"],
+            content=note["content"],
+            chapter_index=note.get("chapter_index"),
+            created_at=note["created_at"],
+            updated_at=note["updated_at"],
+            book_title=book.metadata.title,
+            chapter_title=chapter_title
+        ))
+
+    return enriched_notes
+
+@app.put("/api/notes/{note_id}", response_model=NoteResponse)
+async def update_note_endpoint(note_id: str, note_update: NoteUpdate):
+    """Update a note."""
+    # Get existing note
+    note = get_note_by_id(note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+    # Verify chapter index if provided
+    if note_update.chapter_index is not None:
+        book = load_book_cached(note["book_id"])
+        if not book:
+            raise HTTPException(status_code=404, detail="Book not found")
+        if note_update.chapter_index < 0 or note_update.chapter_index >= len(book.spine):
+            raise HTTPException(status_code=400, detail="Invalid chapter index")
+
+    # Update note
+    success = update_note(note_id, note_update)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to update note")
+
+    # Get updated note with enriched information
+    updated_note = get_note_by_id(note_id)
+    if not updated_note:
+        raise HTTPException(status_code=500, detail="Note not found after update")
+
+    # Load book for titles
+    book = load_book_cached(updated_note["book_id"])
+    chapter_title = None
+    if updated_note["chapter_index"] is not None and book:
+        if updated_note["chapter_index"] < len(book.spine):
+            chapter_title = book.spine[updated_note["chapter_index"]].title
+
+    return NoteResponse(
+        id=updated_note["id"],
+        book_id=updated_note["book_id"],
+        title=updated_note["title"],
+        content=updated_note["content"],
+        chapter_index=updated_note.get("chapter_index"),
+        created_at=updated_note["created_at"],
+        updated_at=updated_note["updated_at"],
+        book_title=book.metadata.title if book else None,
+        chapter_title=chapter_title
+    )
+
+@app.delete("/api/notes/{note_id}")
+async def delete_note_endpoint(note_id: str):
+    """Delete a note."""
+    success = delete_note(note_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return JSONResponse(content={"status": "deleted", "id": note_id})
+
+@app.get("/api/notes/single/{note_id}", response_model=NoteResponse)
+async def get_note_endpoint(note_id: str):
+    """Get a single note by ID."""
+    note = get_note_by_id(note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+    # Load book for titles
+    book = load_book_cached(note["book_id"])
+    chapter_title = None
+    if note["chapter_index"] is not None and book:
+        if note["chapter_index"] < len(book.spine):
+            chapter_title = book.spine[note["chapter_index"]].title
+
+    return NoteResponse(
+        id=note["id"],
+        book_id=note["book_id"],
+        title=note["title"],
+        content=note["content"],
+        chapter_index=note.get("chapter_index"),
+        created_at=note["created_at"],
+        updated_at=note["updated_at"],
+        book_title=book.metadata.title if book else None,
+        chapter_title=chapter_title
+    )
 
 if __name__ == "__main__":
     import uvicorn
